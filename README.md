@@ -4,11 +4,6 @@
 This project is an **Online Reading System** implemented as a **microservices-based architecture**.  
 The system was developed step-by-step according to laboratory works:
 
-- **Laboratory Work №1** — User microservice  
-- **Laboratory Work №2** — Business microservice + RabbitMQ messaging  
-- **Laboratory Work №3** — API Gateway  
-- **Web UI** — Next.js frontend (Variant 5)
-
 All parts are integrated into **one Docker-based project**.
 
 ---
