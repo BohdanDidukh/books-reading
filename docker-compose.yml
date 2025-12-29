@@ -1,0 +1,71 @@
+version: "3.8"
+
+services:
+  # ---------- DATABASE ----------
+  mongo:
+    image: mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: dbpwd
+    ports:
+      - "27018:27017"
+
+  # ---------- RABBITMQ (LR №2) ----------
+  app-queue-message:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_VHOST: /
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  # ---------- USER SERVICE ----------
+  user-service:
+    build: ./user-service
+    environment:
+      MONGO_URL: mongodb://root:dbpwd@mongo:27017/usersdb?authSource=admin
+      RABBITMQ_HOST: app-queue-message
+      RABBITMQ_USERNAME: guest
+      RABBITMQ_PASSWORD: guest
+      RABBITMQ_VHOST: /
+    depends_on:
+      - mongo
+      - app-queue-message
+
+  # ---------- BUSINESS SERVICE ----------
+  business-service:
+    build: ./business-service
+    env_file:
+      - ./business-service/.env
+    environment:
+      MONGO_URL: mongodb://root:dbpwd@mongo:27017/booksdb?authSource=admin
+    depends_on:
+      - mongo
+      - app-queue-message
+    ports:
+      - "8801:8801"
+
+  # ---------- API GATEWAY ----------
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+      args:
+        NODE_DOCKER_PORT: 8800
+    depends_on:
+      - user-service
+      - business-service
+      - app-queue-message
+    env_file:
+      - ./api-gateway/.env
+    ports:
+      - "8080:8800"
+
+volumes:
+  rabbitmq_data:
+    driver: local
+
+  node_modules:
+    driver: local
